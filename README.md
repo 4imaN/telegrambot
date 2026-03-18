@@ -6,6 +6,7 @@ This bot watches messages in Telegram groups and private chat, downloads media f
 
 - Accepts a message that contains a direct media link.
 - Accepts TikTok post links, including posts with multiple images or multiple videos.
+- Accepts Instagram post and reel links when `yt-dlp` can extract them.
 - Accepts X/Twitter post links, including posts with multiple images or videos when available.
 - Detects whether the link is an image or video.
 - Sends the media back to the same group where the link was posted.
@@ -43,6 +44,26 @@ pip3 install -r requirements.txt
 python3 bot.py
 ```
 
+## Deploy On Railway
+
+1. Push this repo to GitHub.
+2. In Railway, create a new project and choose `Deploy from GitHub repo`.
+3. Select this repository: `4imaN/telegrambot`
+4. In the Railway service variables, add:
+   - `BOT_TOKEN=your_bot_token_here`
+5. Deploy the service.
+
+This project includes `railway.json`, so Railway will start the bot with:
+
+```bash
+python3 bot.py
+```
+
+Notes:
+
+- This bot is a worker-style service. It does not need an HTTP port.
+- Do not upload your local `.env` file to GitHub. Put the token in Railway Variables instead.
+
 ## Usage
 
 - Send the bot a message with a direct file URL like:
@@ -50,6 +71,8 @@ python3 bot.py
   - `https://example.com/video.mp4`
 - Or send a TikTok post URL like:
   - `https://www.tiktok.com/@name/video/123456789`
+- Or send an Instagram reel/post URL like:
+  - `https://www.instagram.com/reel/ABC123/`
 - Or send an X/Twitter post URL like:
   - `https://x.com/user/status/123456789`
 - In a group, the bot will post it back into that same group.
@@ -62,7 +85,7 @@ python3 bot.py
 
 - Normal links must point directly to an image or video file.
 - The bot currently rejects files larger than about 45 MB.
-- TikTok and X/Twitter support depend on `yt-dlp` being installed from `requirements.txt`.
+- Instagram, TikTok, and X/Twitter support depend on `yt-dlp` being installed from `requirements.txt`.
 - Telegram media groups are limited, so very large extracted galleries are capped to the first 10 items.
 - `/gif` is capped to a short clip so conversion stays within normal Telegram animation limits.
 - `/sticker` creates a static 512x512 WebP sticker. For videos, it uses the first frame as the sticker image.

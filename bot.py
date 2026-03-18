@@ -27,6 +27,13 @@ logger = logging.getLogger(__name__)
 URL_PATTERN = re.compile(r"(https?://[^\s]+)", re.IGNORECASE)
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".webm"}
+SOCIAL_EXTRACTOR_DOMAINS = {
+    "instagram.com",
+    "instagr.am",
+    "tiktok.com",
+    "twitter.com",
+    "x.com",
+}
 REQUEST_TIMEOUT = 25
 MAX_DOWNLOAD_BYTES = 45 * 1024 * 1024
 MAX_MEDIA_GROUP_ITEMS = 10
@@ -34,6 +41,8 @@ STICKER_SIZE = 512
 GIF_MAX_SECONDS = 6
 GIF_FPS = 10
 GIF_FRAME_MS = int(1000 / GIF_FPS)
+BASE_DIR = Path(__file__).resolve().parent
+COPY_CELEBRATION_GIF = BASE_DIR / "media" / "jackie-chan-slow-down.gif"
 
 
 def load_env_file(env_path: str = ".env") -> None:
@@ -97,7 +106,7 @@ def detect_media_type_from_path(path: str) -> Optional[str]:
 
 def is_social_extractor_url(url: str) -> bool:
     hostname = (urlparse(url).hostname or "").lower()
-    return any(domain in hostname for domain in {"tiktok.com", "twitter.com", "x.com"})
+    return any(domain in hostname for domain in SOCIAL_EXTRACTOR_DOMAINS)
 
 
 def prepare_sticker_canvas(image: Image.Image) -> Image.Image:
@@ -383,7 +392,7 @@ async def ensure_sticker_pack(
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
-        "Send me a direct image, video, TikTok, or X link. In groups I post it there, and in private chat I send it back to you. Reply with /sticker, /gif, or /copy for sticker tools."
+        "Send me a direct image, video, Instagram, TikTok, or X link. In groups I post it there, and in private chat I send it back to you. Reply with /sticker, /gif, or /copy for sticker tools."
     )
 
 
@@ -471,10 +480,22 @@ async def copy_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             sticker_format=sticker_format,
             emoji=emoji,
         )
-        await message.reply_text(f"Sticker copied: https://t.me/addstickers/{pack_name}")
     except Exception:
         logger.exception("Failed to copy sticker")
         await message.reply_text("I could not copy that sticker into your pack.")
+        return
+
+    await message.reply_text(f"Sticker copied: https://t.me/addstickers/{pack_name}")
+
+    if not COPY_CELEBRATION_GIF.exists():
+        return
+
+    try:
+        with open(COPY_CELEBRATION_GIF, "rb") as animation_file:
+            await context.bot.send_animation(chat_id=message.chat_id, animation=animation_file)
+    except Exception:
+        logger.exception("Failed to send copy celebration GIF")
+        await message.reply_text("Sticker copied, but I could not send the celebration GIF.")
 
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -506,11 +527,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         caption = f"From {sender_name}\n{url}"
         await send_media_items(context, target_chat_id, media_items, caption)
-
-        if chat.type == "private":
-            await message.reply_text("Media sent to you.")
-        else:
-            await message.reply_text("Media sent to the group.")
     except ValueError as exc:
         await message.reply_text(str(exc))
     except Exception:
