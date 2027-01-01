@@ -1,0 +1,41 @@
+[Unit]
+Description=Telegram Media Forward Bot
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=telegrambot
+Group=telegrambot
+WorkingDirectory=/opt/telegrambot
+EnvironmentFile=/etc/telegrambot/bot.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HOME=/var/lib/telegrambot
+ExecStart=/opt/telegrambot/.venv/bin/python /opt/telegrambot/bot.py
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StateDirectory=telegrambot
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=2G
+CPUQuota=200%
+TasksMax=128
+LimitFSIZE=536870912
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 127.0.0.0/8 ::1/128 fc00::/7 fe80::/10
+IPAddressAllow=127.0.0.53/32
+
+[Install]
+WantedBy=multi-user.target

@@ -3,3 +3,11 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Private account/session exports
+.env.*
+!.env.example
+*cookies*.txt
+*cookies*.json
+*.pem
+*.key
